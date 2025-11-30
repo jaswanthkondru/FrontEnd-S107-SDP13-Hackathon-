@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management System</title>
+    <style>
+        :root {
+            --bg-main-light: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --bg-main-dark: #0f172a;
+            --card-bg-light: #ffffff;
+            --card-bg-dark: #0b1120;
+            --card-border-dark: #1f2937;
+            --text-main-light: #1f2933;
+            --text-main-dark: #e5e7eb;
+            --text-muted-light: #6b7280;
+            --text-muted-dark: #9ca3af;
+            --status-available-light: #d4edda;
+            --status-available-dark: #14532d;
+            --status-issued-light: #fff3cd;
+            --status-issued-dark: #92400e;
+        }
+        html[data-theme="light"] body {
+            background: var(--bg-main-light);
+            color: var(--text-main-light);
+        }
+        html[data-theme="dark"] body {
+            background: var(--bg-main-dark);
+            color: var(--text-main-dark);
+        }
+        html[data-theme="light"] .card {
+            background: var(--card-bg-light);
+            border: none;
+        }
+        html[data-theme="dark"] .card {
+            background: var(--card-bg-dark);
+            border: 1px solid var(--card-border-dark);
+        }
+        html[data-theme="light"] header {
+            background:#2c3e50;
+        }
+        html[data-theme="dark"] header {
+            background:#020617;
+        }
+        html[data-theme="light"] th {
+            background:#f8f9fa;
+            color:#111827;
+        }
+        html[data-theme="dark"] th {
+            background:#020617;
+            color:#e5e7eb;
+        }
+        html[data-theme="dark"] table {
+            color:#e5e7eb;
+        }
+        html[data-theme="dark"] input,
+        html[data-theme="dark"] select,
+        html[data-theme="dark"] textarea {
+            background:#020617;
+            color:#e5e7eb;
+            border-color:#374151;
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-height:100vh; overflow-x:hidden; transition:background 0.3s ease, color 0.3s ease; }
+
+        .page { display:none; min-height:100vh; padding:20px; position:relative; }
+        .page.active { display:block; }
+
+        header { color:#fff; padding:15px 25px; position:fixed; top:0; left:0; right:0; z-index:1000; box-shadow:0 2px 10px rgba(0,0,0,0.1); }
+        .header-content { max-width:1200px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; }
+        header h1 { font-size:22px; margin:0; }
+        .user-info { display:flex; align-items:center; gap:15px; font-size:14px; }
+
+        .logout { background:#e74c3c; color:#fff; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-size:14px; }
+
+        .theme-toggle {
+            background:transparent;
+            border:1px solid #9ca3af;
+            color:#e5e7eb;
+            padding:6px 12px;
+            border-radius:999px;
+            cursor:pointer;
+            font-size:13px;
+            display:flex;
+            align-items:center;
+            gap:6px;
+        }
+
+        main { margin-top:80px; padding:20px; max-width:1200px; margin-left:auto; margin-right:auto; }
+        .card { border-radius:15px; padding:30px; margin-bottom:30px; box-shadow:0 10px 30px rgba(0,0,0,0.1); transition:background 0.3s ease, border-color 0.3s ease; }
+        .card h1 { margin-bottom:30px; font-size:32px; text-align:center; }
+        .card h2 { margin-bottom:20px; font-size:22px; }
+        .row { display:grid; grid-template-columns:1fr 1fr; gap:30px; }
+        @media (max-width:768px) { .row { grid-template-columns:1fr; } }
+
+        label { display:block; margin:12px 0 5px; font-weight:500; }
+        input, select, textarea { width:100%; padding:12px 15px; border:2px solid #e5e7eb; border-radius:8px; font-size:16px; transition:all 0.3s; }
+        input:focus, select:focus, textarea:focus { outline:none; border-color:#667eea; box-shadow:0 0 0 3px rgba(102,126,234,0.1); }
+        input[type=file] { padding:8px; }
+        textarea { min-height:100px; resize:vertical; }
+
+        button {
+            background:linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color:#fff; border:none; padding:10px 22px;
+            border-radius:8px; font-size:15px; font-weight:500;
+            cursor:pointer; transition:all 0.3s; margin:4px;
+        }
+        button:hover { transform:translateY(-2px); box-shadow:0 10px 20px rgba(102,126,234,0.3); }
+        button.success { background:#27ae60; }
+        button:disabled { background:#9ca3af; cursor:not-allowed; }
+
+        .msg { margin-top:15px; padding:12px; border-radius:8px; font-size:14px; display:none; }
+        .success { background:#d4edda; color:#155724; border:1px solid #c3e6cb; }
+        .error { background:#f8d7da; color:#721c24; border:1px solid #f5c6cb; }
+
+        table { width:100%; border-collapse:collapse; margin-top:20px; }
+        th, td { padding:10px; text-align:left; border-bottom:1px solid #e5e7eb; font-size:14px; }
+        .status { padding:4px 12px; border-radius:20px; font-size:12px; font-weight:500; }
+        .available { background:var(--status-available-light); }
+        .issued { background:var(--status-issued-light); }
+        html[data-theme="dark"] .available { background:var(--status-available-dark); color:#bbf7d0; }
+        html[data-theme="dark"] .issued { background:var(--status-issued-dark); color:#facc15; }
+
+        .icon { font-size:24px; margin-right:10px; }
+        .google-container { margin-top:20px; text-align:center; }
+        .or-divider { margin:20px 0; text-align:center; font-size:14px; position:relative; }
+        .or-divider:before, .or-divider:after { content:""; position:absolute; top:50%; width:40%; height:1px; background:#d1d5db; }
+        .or-divider:before { left:0; }
+        .or-divider:after { right:0; }
+
+        a.file-link { color:#2980b9; font-size:13px; margin-right:8px; text-decoration:none; }
+        a.file-link:hover { text-decoration:underline; }
+
+        .stats-row { display:flex; flex-wrap:wrap; gap:20px; margin-top:10px; }
+        .stat-box { flex:1 1 200px; border-radius:10px; padding:15px 20px; border:1px solid #e5e7eb; background:rgba(255,255,255,0.7); }
+        html[data-theme="dark"] .stat-box { background:rgba(15,23,42,0.8); border-color:#1f2937; }
+        .stat-label { font-size:13px; color:#6b7280; }
+        html[data-theme="dark"] .stat-label { color:#9ca3af; }
+        .stat-value { font-size:20px; font-weight:bold; }
+
+        .landing-center {
+            min-height:calc(100vh - 40px);
+            display:flex;
+            align-items:center;
+            justify-content:center;
+        }
+        .landing-title { font-size:36px; margin-bottom:10px; text-align:center; }
+        .landing-sub { font-size:16px; margin-bottom:25px; text-align:center; color:#e5e7eb; max-width:420px; margin-left:auto; margin-right:auto; }
+        .get-started-btn {
+            display:inline-flex; align-items:center; gap:8px;
+            font-size:18px; padding:14px 32px;
+        }
+
+        .top-links {
+            display:flex; gap:10px; align-items:center;
+        }
+
+        .pill-link {
+            background:rgba(255,255,255,0.15);
+            border-radius:999px;
+            padding:6px 14px;
+            border:1px solid rgba(209,213,219,0.4);
+            color:#e5e7eb;
+            font-size:13px;
+            text-decoration:none;
+        }
+        .pill-link:hover { background:rgba(255,255,255,0.25); }
+
+        .contact-row { display:grid; grid-template-columns:2fr 1fr; gap:25px; }
+        @media (max-width:768px) { .contact-row { grid-template-columns:1fr; } }
+    </style>
+    <script src="https://accounts.google.com/gsi/client" async defer></script> <!-- [web:32][web:33] -->
+</head>
+<body>
+    <!-- PAGE 1: GET STARTED -->
+    <div id="page1" class="page active">
+        <main class="landing-center">
+            <div class="card" style="max-width:500px; text-align:center;">
+                <h1 class="landing-title">📚 Library Management App</h1>
+                <p class="landing-sub">
+                    Manage users, upload and issue books, and track issued/returned history in the browser.
+                </p>
+                <button class="get-started-btn" onclick="showPage(2)">
+                    Get Started →
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- PAGE 2: SIGN IN / SIGN UP + GOOGLE -->
+    <div id="page2" class="page">
+        <main>
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <h1><span class="icon">🔐</span>Sign In or Sign Up</h1>
+                    <div class="top-links">
+                        <button onclick="showPage(1)" style="background:#6b7280;">← Home</button>
+                    </div>
+                </div>
+                <div class="row">
+                    <div>
+                        <h2>Sign In</h2>
+                        <label>Email</label>
+                        <input type="email" id="loginEmail" placeholder="user@example.com">
+                        <label>Password</label>
+                        <input type="password" id="loginPassword" placeholder="******">
+                        <button onclick="handleLogin()">Sign In</button>
+                        <div id="loginMsg" class="msg"></div>
+                    </div>
+                    <div>
+                        <h2>Sign Up</h2>
+                        <label>Name</label>
+                        <input type="text" id="signupName" placeholder="Your name">
+                        <label>Email</label>
+                        <input type="email" id="signupEmail" placeholder="user@example.com">
+                        <label>Password</label>
+                        <input type="password" id="signupPassword" placeholder="******">
+                        <button onclick="handleSignup()">Create Account</button>
+                        <div id="signupMsg" class="msg"></div>
+                    </div>
+                </div>
+
+                <div class="or-divider">OR</div>
+
+                <div class="google-container">
+                    <div id="g_id_onload"
+                         data-client_id="YOUR_GOOGLE_CLIENT_ID"
+                         data-context="signin"
+                         data-ux_mode="popup"
+                         data-callback="handleGoogleResponse"
+                         data-auto_prompt="false">
+                    </div>
+                    <div class="g_id_signin"
+                         data-type="standard"
+                         data-shape="rectangular"
+                         data-theme="outline"
+                         data-text="sign_in_with"
+                         data-size="large"
+                         data-logo_alignment="left">
+                    </div>
+                    <p style="margin-top:10px; font-size:13px;">
+                        Use your Google account to sign in quickly.
+                    </p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- PAGE 3: DASHBOARD -->
+    <div id="page3" class="page">
+        <header>
+            <div class="header-content">
+                <h1>📚 Library Dashboard</h1>
+                <div class="user-info">
+                    <button class="theme-toggle" id="themeToggle" type="button">
+                        <span id="themeIcon">🌙</span>
+                        <span id="themeText">Dark</span>
+                    </button>
+                    <a class="pill-link" href="javascript:void(0)" onclick="showPage(4)">Issued & Returned</a>
+                    <a class="pill-link" href="#contactSection">Contact Us</a>
+                    <span id="userName"></span>
+                    <button class="logout" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </header>
+        <main>
+            <div class="card">
+                <h2>👥 Users Summary</h2>
+                <div class="stats-row">
+                    <div class="stat-box">
+                        <div class="stat-label">Total Users</div>
+                        <div class="stat-value" id="totalUsers">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Manual Signups</div>
+                        <div class="stat-value" id="manualUsers">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Google Sign-ins</div>
+                        <div class="stat-value" id="googleUsers">0</div>
+                    </div>
+                </div>
+                <table style="margin-top:20px;">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Source</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTable"></tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">📤</span>Upload New Book</h2>
+                <div class="row">
+                    <div>
+                        <label>Book Title</label>
+                        <input type="text" id="bookTitle">
+                        <label>Author</label>
+                        <input type="text" id="bookAuthor">
+                        <label>Category</label>
+                        <select id="bookCategory">
+                            <option value="Fiction">Fiction</option>
+                            <option value="Programming">Programming</option>
+                            <option value="Science">Science</option>
+                            <option value="Education">Education</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>PDF File</label>
+                        <input type="file" id="bookPdf" accept=".pdf">
+                        <label>Cover Image</label>
+                        <input type="file" id="bookImage" accept="image/*">
+                        <button onclick="addBook()" style="width:100%;margin-top:20px;">Add Book</button>
+                    </div>
+                </div>
+                <div id="uploadMsg" class="msg"></div>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">📖</span>Library Books</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Title - Author</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Files</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="booksTable"></tbody>
+                </table>
+                <div id="booksMsg" class="msg"></div>
+            </div>
+
+            <div class="card" id="contactSection">
+                <h2>📩 Contact Us</h2>
+                <p style="font-size:14px; margin-bottom:15px;">Have feedback about this library app? Send a message.</p>
+                <div class="contact-row">
+                    <div>
+                        <label>Your Name</label>
+                        <input type="text" id="contactName" placeholder="Your name">
+                        <label>Your Email</label>
+                        <input type="email" id="contactEmail" placeholder="you@example.com">
+                        <label>Message</label>
+                        <textarea id="contactMessage" placeholder="Write your message..."></textarea>
+                        <button onclick="submitContact()">Send Message</button>
+                        <div id="contactMsg" class="msg"></div>
+                    </div>
+                    <div>
+                        <p style="font-size:14px; margin-bottom:8px;">Library Address (Demo)</p>
+                        <p style="font-size:13px; margin-bottom:4px;">123 Library Street, City</p>
+                        <p style="font-size:13px; margin-bottom:4px;">Phone: +91-98765-43210</p>
+                        <p style="font-size:13px;">Email: support@libraryapp.demo</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- PAGE 4: ISSUED & RETURNED -->
+    <div id="page4" class="page">
+        <header>
+            <div class="header-content">
+                <h1>📊 Issued & Returned Books</h1>
+                <div class="user-info">
+                    <button class="theme-toggle" id="themeToggle2" type="button">
+                        <span id="themeIcon2">🌙</span>
+                        <span id="themeText2">Dark</span>
+                    </button>
+                    <a class="pill-link" href="javascript:void(0)" onclick="showPage(3)">← Back to Dashboard</a>
+                    <button class="logout" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </header>
+        <main>
+            <div class="card">
+                <h2>📕 Currently Issued Books</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Title - Author</th>
+                            <th>Category</th>
+                            <th>Issued To</th>
+                        </tr>
+                    </thead>
+                    <tbody id="issuedTable"></tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2>📗 Returned History</h2>
+                <p style="font-size:13px; margin-bottom:10px;">This shows when users returned books (client-side log).</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Title - Author</th>
+                            <th>User</th>
+                            <th>Returned At</th>
+                        </tr>
+                    </thead>
+                    <tbody id="returnedTable"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+        let books = JSON.parse(localStorage.getItem('books') || '[]');
+        let users = JSON.parse(localStorage.getItem('users') || '[]');
+        let returnHistory = JSON.parse(localStorage.getItem('returnHistory') || '[]');
+        const BOOK_LIMIT = 5;
+
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        updateThemeToggleUI(savedTheme);
+
+        function showPage(pageNum) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(`page${pageNum}`).classList.add('active');
+            if (pageNum === 3) {
+                renderBooks();
+                updateUserInfo();
+                renderUsersSummary();
+            }
+            if (pageNum === 4) {
+                renderIssuedAndReturned();
+            }
+        }
+
+        window.onload = function() {
+            if (currentUser) {
+                showPage(3);
+            } else {
+                showPage(1);
+            }
+            const toggleBtn1 = document.getElementById('themeToggle');
+            const toggleBtn2 = document.getElementById('themeToggle2');
+            if (toggleBtn1) toggleBtn1.addEventListener('click', toggleTheme);
+            if (toggleBtn2) toggleBtn2.addEventListener('click', toggleTheme);
+        };
+
+        function handleSignup() {
+            const name = document.getElementById('signupName').value.trim();
+            const email = document.getElementById('signupEmail').value.trim();
+            const password = document.getElementById('signupPassword').value.trim();
+            if (!name || !email || !password) {
+                showMsg('signupMsg', 'Please fill all fields.', 'error');
+                return;
+            }
+            if (users.find(u => u.email === email)) {
+                showMsg('signupMsg', 'User already exists.', 'error');
+                return;
+            }
+            users.push({ name, email, password, source: 'manual' });
+            localStorage.setItem('users', JSON.stringify(users));
+            showMsg('signupMsg', 'Account created! Please sign in.', 'success');
+            clearForm('signup');
+        }
+
+        function handleLogin() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            const user = users.find(u => u.email === email && u.password === password);
+            if (!user) {
+                showMsg('loginMsg', 'Invalid credentials.', 'error');
+                return;
+            }
+            currentUser = user;
+            localStorage.setItem('currentUser', JSON.stringify(user));
+            showMsg('loginMsg', 'Login successful! Opening dashboard...', 'success');
+            setTimeout(() => showPage(3), 800);
+        }
+
+        function handleGoogleResponse(response) {
+            try {
+                const data = parseJwt(response.credential);
+                const email = data.email;
+                const name = data.name || data.given_name || 'Google User';
+                let user = users.find(u => u.email === email);
+                if (!user) {
+                    user = { name, email, password: null, source: 'google' };
+                    users.push(user);
+                    localStorage.setItem('users', JSON.stringify(users));
+                }
+                currentUser = user;
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                showMsg('loginMsg', 'Google sign-in successful! Opening dashboard...', 'success');
+                setTimeout(() => showPage(3), 800);
+            } catch (e) {
+                console.error(e);
+                showMsg('loginMsg', 'Google login failed.', 'error');
+            }
+        }
+
+        function parseJwt(token) {
+            const base64Url = token.split('.')[1];
+            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+            const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+            }).join(''));
+            return JSON.parse(jsonPayload);
+        }
+
+        function updateUserInfo() {
+            document.getElementById('userName').textContent = currentUser ? currentUser.name : '';
+        }
+
+        function renderUsersSummary() {
+            const total = users.length;
+            const manual = users.filter(u => u.source === 'manual').length;
+            const google = users.filter(u => u.source === 'google').length;
+
+            document.getElementById('totalUsers').textContent = total;
+            document.getElementById('manualUsers').textContent = manual;
+            document.getElementById('googleUsers').textContent = google;
+
+            const tbody = document.getElementById('usersTable');
+            tbody.innerHTML = users.map((u, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>${u.name}</td>
+                    <td>${u.email}</td>
+                    <td>${u.source || 'manual'}</td>
+                </tr>
+            `).join('');
+        }
+
+        function addBook() {
+            const title = document.getElementById('bookTitle').value.trim();
+            const author = document.getElementById('bookAuthor').value.trim();
+            const category = document.getElementById('bookCategory').value;
+            if (!title || !author) {
+                showMsg('uploadMsg', 'Title and author required', 'error');
+                return;
+            }
+
+            const pdfFile = document.getElementById('bookPdf').files[0] || null;
+            const imgFile = document.getElementById('bookImage').files[0] || null;
+
+            const pdfUrl = pdfFile ? URL.createObjectURL(pdfFile) : '';
+            const imgUrl = imgFile ? URL.createObjectURL(imgFile) : '';
+
+            const newBook = {
+                id: Date.now(),
+                title,
+                author,
+                category,
+                status: 'Available',
+                owner: null,
+                pdfName: pdfFile ? pdfFile.name : '',
+                imgName: imgFile ? imgFile.name : '',
+                pdfUrl,
+                imgUrl
+            };
+
+            books.unshift(newBook);
+            localStorage.setItem('books', JSON.stringify(books));
+            showMsg('uploadMsg', 'Book added successfully!', 'success');
+            clearUploadForm();
+            renderBooks();
+        }
+
+        function renderBooks() {
+            const tbody = document.getElementById('booksTable');
+            const userEmail = currentUser && currentUser.email;
+            const userIssued = books.filter(b => b.owner === userEmail).length;
+            const limit = BOOK_LIMIT;
+
+            tbody.innerHTML = books.map((book, i) => {
+                const canIssue = book.status === 'Available' && userIssued < limit;
+                const canReturn = book.status === 'Issued' && book.owner === userEmail;
+
+                let filesHtml = '-';
+                if (book.status === 'Issued' && book.owner === userEmail) {
+                    if (book.pdfUrl || book.imgUrl) {
+                        filesHtml = '';
+                        if (book.pdfUrl) {
+                            filesHtml += `<a class="file-link" href="${book.pdfUrl}" target="_blank">Open PDF</a>`;
+                        }
+                        if (book.imgUrl) {
+                            filesHtml += `<a class="file-link" href="${book.imgUrl}" target="_blank">Open Image</a>`;
+                        }
+                    } else {
+                        filesHtml = 'No file';
+                    }
+                } else if (book.status === 'Available') {
+                    filesHtml = '<small style="color:#888;">Issue first</small>';
+                } else {
+                    filesHtml = '<small style="color:#888;">Not your book</small>';
+                }
+
+                return `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td><strong>${book.title}</strong><br><small>${book.author}</small></td>
+                        <td>${book.category}</td>
+                        <td>
+                            <span class="status ${book.status.toLowerCase()}">${book.status}</span>
+                            ${book.owner ? `<br><small>By: ${book.owner}</small>` : ''}
+                        </td>
+                        <td>${filesHtml}</td>
+                        <td>
+                            ${canIssue ? `<button onclick="issueBook(${book.id})">Issue</button>` : ''}
+                            ${canReturn ? `<button class="success" onclick="returnBook(${book.id})">Return</button>` : ''}
+                            ${!canIssue && !canReturn ? `<small style="color:#666;">${userIssued >= limit ? 'Limit reached' : 'Not available'}</small>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function issueBook(id) {
+            const book = books.find(b => b.id === id);
+            if (!book || book.status !== 'Available') return;
+            const userIssued = books.filter(b => b.owner === currentUser.email).length;
+            if (userIssued >= BOOK_LIMIT) {
+                showMsg('booksMsg', `Limit reached (${BOOK_LIMIT} books)`, 'error');
+                return;
+            }
+            book.status = 'Issued';
+            book.owner = currentUser.email;
+            localStorage.setItem('books', JSON.stringify(books));
+            renderBooks();
+            showMsg('booksMsg', 'Book issued!', 'success');
+        }
+
+        function returnBook(id) {
+            const book = books.find(b => b.id === id);
+            if (!book || book.owner !== currentUser.email) return;
+
+            returnHistory.unshift({
+                id: Date.now(),
+                title: book.title,
+                author: book.author,
+                user: currentUser.email,
+                time: new Date().toLocaleString()
+            });
+            localStorage.setItem('returnHistory', JSON.stringify(returnHistory));
+
+            book.status = 'Available';
+            book.owner = null;
+            localStorage.setItem('books', JSON.stringify(books));
+            renderBooks();
+            showMsg('booksMsg', 'Book returned!', 'success');
+        }
+
+        function renderIssuedAndReturned() {
+            const issuedBody = document.getElementById('issuedTable');
+            const returnedBody = document.getElementById('returnedTable');
+
+            const issuedBooks = books.filter(b => b.status === 'Issued');
+            issuedBody.innerHTML = issuedBooks.map((b, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td><strong>${b.title}</strong><br><small>${b.author}</small></td>
+                    <td>${b.category}</td>
+                    <td>${b.owner || '-'}</td>
+                </tr>
+            `).join('');
+
+            returnedBody.innerHTML = returnHistory.map((r, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td><strong>${r.title}</strong><br><small>${r.author}</small></td>
+                    <td>${r.user}</td>
+                    <td>${r.time}</td>
+                </tr>
+            `).join('');
+        }
+
+        function submitContact() {
+            const name = document.getElementById('contactName').value.trim();
+            const email = document.getElementById('contactEmail').value.trim();
+            const msgText = document.getElementById('contactMessage').value.trim();
+            if (!name || !email || !msgText) {
+                showMsg('contactMsg', 'Please fill all fields.', 'error');
+                return;
+            }
+            showMsg('contactMsg', 'Message sent (demo only).', 'success');
+            document.getElementById('contactName').value = '';
+            document.getElementById('contactEmail').value = '';
+            document.getElementById('contactMessage').value = '';
+        }
+
+        function showMsg(id, text, type) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = text;
+            el.className = `msg ${type}`;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 3000);
+        }
+
+        function clearForm(prefix) {
+            ['Name', 'Email', 'Password'].forEach(field => {
+                const el = document.getElementById(prefix + field);
+                if (el) el.value = '';
+            });
+        }
+
+        function clearUploadForm() {
+            document.getElementById('bookTitle').value = '';
+            document.getElementById('bookAuthor').value = '';
+            document.getElementById('bookCategory').value = 'Fiction';
+            document.getElementById('bookPdf').value = '';
+            document.getElementById('bookImage').value = '';
+        }
+
+        function logout() {
+            localStorage.removeItem('currentUser');
+            currentUser = null;
+            showPage(1);
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme') || 'light';
+            const next = current === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            updateThemeToggleUI(next);
+        }
+
+        function updateThemeToggleUI(theme) {
+            const icon1 = document.getElementById('themeIcon');
+            const text1 = document.getElementById('themeText');
+            const icon2 = document.getElementById('themeIcon2');
+            const text2 = document.getElementById('themeText2');
+
+            if (theme === 'dark') {
+                if (icon1) icon1.textContent = '☀️';
+                if (text1) text1.textContent = 'Light';
+                if (icon2) icon2.textContent = '☀️';
+                if (text2) text2.textContent = 'Light';
+            } else {
+                if (icon1) icon1.textContent = '🌙';
+                if (text1) text1.textContent = 'Dark';
+                if (icon2) icon2.textContent = '🌙';
+                if (text2) text2.textContent = 'Dark';
+            }
+        }
+    </script>
+</body>
+</html>
